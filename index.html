@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1210">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AMD Дневник">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<title>AMD Дневник</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0B1210;
+    --surface: #161D1A;
+    --line: #2A3330;
+    --text: #E8ECE9;
+    --muted: #8B978F;
+    --accent: #C9A35C;
+    --pos: #3FB68B;
+    --neg: #E2574C;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --pad: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    background: var(--bg);
+    font: 16px/1.45 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  main { width: min(100%, 540px); margin: auto; padding: 0 var(--pad) max(28px, env(safe-area-inset-bottom)); }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 20px; line-height: 1.2; font-weight: 650; letter-spacing: -.02em; }
+  h2 { font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; }
+  .app-bar {
+    margin: 0 calc(var(--pad) * -1);
+    padding: max(14px, env(safe-area-inset-top)) var(--pad) 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    gap: 12px;
+  }
+  .app-bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .app-sub, .help, .trade-meta { color: var(--muted); font-size: 13px; }
+  .app-bar:has(#new[hidden]) { padding-bottom: 12px; }
+  .app-bar:has(#new[hidden]) #new { display: none; }
+  .section-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button {
+    min-height: 44px;
+    min-width: 44px;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    padding: 8px 14px;
+  }
+  button.primary {
+    width: 100%;
+    min-height: 48px;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+    font-weight: 650;
+  }
+  button:active:not(:disabled) { opacity: .82; }
+  button:disabled { opacity: .5; cursor: wait; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .r-val[data-sign="pos"] { color: var(--pos); }
+  .r-val[data-sign="neg"] { color: var(--neg); }
+  .r-val[data-sign="zero"] { color: var(--muted); }
+
+  .stats {
+    margin-top: 14px;
+    padding: 14px 0 12px;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    border-radius: 0;
+    border-top: 0;
+    border-inline: 0;
+  }
+  #stats-mode {
+    width: auto;
+    max-width: 62%;
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 14px;
+    background: var(--surface);
+  }
+  .hero {
+    position: relative;
+    margin-top: 8px;
+    padding: 6px 0 10px;
+  }
+  .hero-label { display: block; font-size: 12.5px; color: var(--muted); }
+  .hero-r {
+    position: relative;
+    z-index: 2;
+    display: block;
+    margin-top: 2px;
+    font: 650 clamp(48px, 13vw, 56px)/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.04em;
+  }
+  .hero-spark {
+    display: block;
+    width: 100%;
+    height: 36px;
+    margin-top: -10px;
+    opacity: .35;
+    pointer-events: none;
+  }
+  .hero-spark path {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .hero-sub {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .hero-sub span { display: inline-flex; align-items: baseline; gap: 6px; }
+  .hero-sub strong {
+    color: var(--text);
+    font: 500 13px/1.2 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .equity-section, .breakdown-section {
+    margin-top: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .equity-meta {
+    font: 500 12.5px/1.2 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .equity-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .equity-svg {
+    display: block;
+    width: 100%;
+    height: 112px;
+  }
+  .equity-zero {
+    stroke: var(--line);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    vector-effect: non-scaling-stroke;
+  }
+  .equity-seg {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .equity-seg[data-sign="pos"] { stroke: var(--pos); }
+  .equity-seg[data-sign="neg"] { stroke: var(--neg); }
+  .equity-seg[data-sign="zero"] { stroke: var(--muted); }
+  .equity-dot[data-sign="pos"] { fill: var(--pos); }
+  .equity-dot[data-sign="neg"] { fill: var(--neg); }
+  .equity-dot[data-sign="zero"] { fill: var(--muted); }
+  .equity-axis {
+    margin-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font: 400 11.5px/1.2 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .breakdown-group + .breakdown-group { margin-top: 14px; }
+  .breakdown-title {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .breakdown-list {
+    display: grid;
+    border-top: 1px solid var(--line);
+  }
+  .breakdown-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5.5ch 6.5ch 7.5ch;
+    gap: 8px;
+    align-items: baseline;
+    min-height: 36px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13.5px;
+  }
+  .breakdown-name {
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .breakdown-num {
+    text-align: right;
+    font: 500 13px/1.2 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .breakdown-num.r-val { font-weight: 600; }
+
+  .trades-section { margin-top: 18px; }
+  .badge {
+    min-width: 28px;
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font: 600 12.5px/1.3 var(--mono);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .badge:empty { display: none; }
+  .filters {
+    display: flex;
+    gap: 4px;
+    margin-top: 10px;
+    padding: 3px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+  }
+  .filters button {
+    flex: 1;
+    min-height: 44px;
+    padding-inline: 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--bg);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .list {
+    display: grid;
+    gap: 0;
+    margin-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .trade {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    row-gap: 5px;
+    column-gap: 10px;
+    align-items: center;
+    width: 100%;
+    min-height: 58px;
+    text-align: start;
+    padding: 10px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+  .trade-shot {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--muted);
+    font: 600 10.5px/1 var(--mono);
+  }
+  .trade-shot img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .trade-main { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+  .trade-main strong { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .trade-mode { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trade-state {
+    justify-self: end;
+    text-align: right;
+    min-width: 64px;
+    font: 600 15px/1.2 var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--muted);
+  }
+  .trade-sub {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 11ch minmax(0, 1fr);
+    gap: 10px;
+    align-items: baseline;
+    min-width: 0;
+  }
+  .trade-time {
+    font: 400 12px/1.3 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .trade-reason {
+    display: block;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #feedback {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 13.5px;
+  }
+  #feedback:empty { display: none; }
+
+  form { margin-top: 16px; }
+  .editor-head {
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .block {
+    margin-top: 12px;
+    padding: 16px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .block-title { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
+  .step {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--muted);
+    font: 600 12px/1 var(--mono);
+  }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .prices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  label, .wide { display: grid; min-width: 0; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .wide { margin-top: 14px; }
+  input, select, textarea {
+    width: 100%;
+    min-width: 44px;
+    max-width: 100%;
+    min-height: 46px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--bg);
+    color: var(--text);
+    padding: 9px 11px;
+    font-size: 16px;
+  }
+  input[type="datetime-local"], input[inputmode="decimal"] {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  textarea { min-height: 76px; resize: vertical; }
+  textarea[readonly] { border-style: dashed; color: var(--muted); }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
+
+  .attachment { position: relative; cursor: pointer; }
+  .attachment input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .attachment:focus-within .attachment-action { border-color: var(--accent); outline: 1px solid var(--accent); }
+  .attachment-action {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px dashed var(--line);
+    border-radius: 9px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14.5px;
+  }
+  .attachment-action.is-set { border-style: solid; }
+  .help { margin-top: 8px; }
+  .error { color: var(--text); border: 1px solid var(--line); background: var(--surface); padding: 10px 12px; border-radius: 10px; }
+  .error:empty { display: none; }
+  .preview {
+    display: block;
+    width: 100%;
+    max-height: 230px;
+    object-fit: contain;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    margin-top: 8px;
+    border-radius: 9px;
+  }
+  .editor-actions { display: flex; justify-content: flex-start; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .danger-zone { margin-top: 12px; }
+  .danger-zone > button { width: 100%; color: var(--muted); }
+  .confirm-bar {
+    margin-top: 12px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: grid;
+    gap: 10px;
+  }
+  .confirm-bar p { font-size: 14px; color: var(--text); }
+  .save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 16px calc(var(--pad) * -1) 0;
+    padding: 10px var(--pad) calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  details { margin-top: 14px; }
+  summary {
+    min-height: 46px;
+    padding: 4px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--muted); font: 400 18px/1 var(--mono); }
+  details[open] > summary::after { content: "−"; }
+  .empty {
+    padding: 18px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  footer {
+    margin-top: 20px;
+    padding: 4px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--muted);
+  }
+  footer .editor-actions { padding-bottom: 12px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 360px) {
+    main { --pad: 13px; }
+    .grid { grid-template-columns: 1fr; }
+    .prices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .net { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="app-bar">
+    <div class="app-bar-top"><h1>AMD Дневник</h1><span class="app-sub">Время Цюриха</span></div>
+    <button class="primary" id="new" type="button">Добавить сделку</button>
+  </header>
+  <p id="feedback" role="status"></p>
+  <div id="home">
+    <section class="stats" aria-labelledby="stats-title">
+      <div class="section-head">
+        <h2 id="stats-title">Результат</h2>
+        <select id="stats-mode" aria-label="Режим статистики"><option value="paper">Наблюдение</option><option value="demo">Демо</option><option value="live">Реальный счёт</option><option value="replay">Реплей</option></select>
+      </div>
+      <div class="hero">
+        <span class="hero-label">Суммарный R</span>
+        <strong id="net" class="hero-r r-val" data-sign="zero">—</strong>
+        <svg class="hero-spark" id="sparkline" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true">
+          <path id="sparkline-path" d="M 0 18 L 240 18"></path>
+        </svg>
+      </div>
+      <div class="hero-sub">
+        <span>Винрейт <strong id="winrate">0%</strong></span>
+        <span>Закрыто <strong id="count">0</strong></span>
+        <span id="outcome-label"></span>
+        <span id="stats-help" class="mono"></span>
+      </div>
+    </section>
+    <section class="equity-section" aria-labelledby="equity-title">
+      <div class="section-head">
+        <h2 id="equity-title">Кривая R</h2>
+        <span class="equity-meta" id="equity-range">0R</span>
+      </div>
+      <div class="equity-box">
+        <svg class="equity-svg" id="equity-svg" viewBox="0 0 320 112" preserveAspectRatio="none" aria-label="Накопительный R по сделкам"></svg>
+        <div class="equity-axis">
+          <span id="equity-start">Старт 0R</span>
+          <span id="equity-end">Сейчас 0R</span>
+        </div>
+      </div>
+    </section>
+    <section class="breakdown-section" aria-labelledby="breakdown-title">
+      <div class="section-head">
+        <h2 id="breakdown-title">Разбивка</h2>
+      </div>
+      <div class="breakdown-group" style="margin-top:10px">
+        <p class="breakdown-title">Таймфреймы: сделки, винрейт, средний R</p>
+        <div class="breakdown-list" id="breakdown-frames"></div>
+      </div>
+      <div class="breakdown-group">
+        <p class="breakdown-title">Режимы: сделки, винрейт, средний R</p>
+        <div class="breakdown-list" id="breakdown-modes"></div>
+      </div>
+    </section>
+    <section class="trades-section" aria-labelledby="trades-title">
+      <div class="section-head"><h2 id="trades-title">Сделки</h2><span class="badge" id="trades-count"></span></div>
+      <div class="filters" id="trade-filters" role="group" aria-label="Показать сделки">
+        <button type="button" aria-pressed="true" data-filter="all">Все</button>
+        <button type="button" aria-pressed="false" data-filter="open">Открытые</button>
+        <button type="button" aria-pressed="false" data-filter="closed">Закрытые</button>
+      </div>
+      <div id="trades" class="list"></div>
+    </section>
+    <footer>
+      <details><summary>Резервная копия</summary>
+        <p class="help">Записи и снимки хранятся на этом устройстве. Сохрани копию для переноса или восстановления.</p>
+        <div class="editor-actions"><button id="export" type="button">Сохранить копию</button><button id="restore" type="button">Восстановить</button></div>
+        <input id="backup-file" type="file" accept=".json,application/json" hidden>
+      </details>
+    </footer>
+  </div>
+  <form id="editor" autocomplete="off" hidden>
+    <div class="section-head editor-head"><h2 id="editor-title">Новая сделка</h2><button id="back" type="button">Вернуться</button></div>
+    <section class="block">
+      <div class="block-title"><span class="step">1</span><h2>Вход</h2></div>
+      <div class="grid">
+        <label>Пара<select name="pair"><option>EUR/USD</option><option>GBP/USD</option><option>USD/CHF</option><option>EUR/CHF</option></select></label>
+        <label>Режим<select name="mode"><option value="paper">Наблюдение</option><option value="demo">Демо</option><option value="live">Реальный счёт</option><option value="replay">Реплей</option></select></label>
+      </div>
+      <label class="wide attachment">Снимок на входе <span class="attachment-action" id="before-action" aria-hidden="true">Выбрать снимок</span><input name="before" type="file" accept="image/*"></label>
+      <div id="before-preview" hidden></div>
+      <label class="wide">Почему вошёл<textarea name="reason" placeholder="Свип Asia Low, M5 вернулась выше уровня"></textarea></label>
+      <p class="help">Для голосовой заметки нажми микрофон на клавиатуре iPhone.</p>
+      <details id="entry-details"><summary>Время и цены</summary>
+        <div class="grid">
+          <label>Время входа, Цюрих<input type="datetime-local" name="opened" required></label>
+          <label>Таймфрейм<select name="frame"><option>M5</option><option>M15</option><option>M1</option><option>H1</option><option>Другой</option></select></label>
+        </div>
+        <div class="grid prices wide">
+          <label>Вход<input name="entry" inputmode="decimal"></label>
+          <label>Стоп<input name="stop" inputmode="decimal"></label>
+          <label>Тейк<input name="take" inputmode="decimal"></label>
+        </div>
+      </details>
+    </section>
+    <section class="block" id="close-block" hidden>
+      <div class="block-title"><span class="step">2</span><h2>Выход</h2></div>
+      <div class="grid wide">
+        <label>Закрытие<select name="exit"><option value="">Открыта</option><option value="tp">Тейк</option><option value="sl">Стоп</option><option value="manual">Вручную</option></select></label>
+        <label>Исход<select name="outcome"><option value="">Выбери</option><option value="profit">Плюс</option><option value="loss">Минус</option><option value="flat">В ноль</option></select></label>
+      </div>
+      <label class="wide attachment">Снимок на выходе <span class="attachment-action" id="after-action" aria-hidden="true">Выбрать снимок</span><input name="after" type="file" accept="image/*"></label>
+      <div id="after-preview" hidden></div>
+      <label class="wide">Заметка после выхода<textarea name="review" placeholder="Например, закрыл по плану"></textarea></label>
+      <details id="exit-details"><summary>Время выхода и чистый результат</summary>
+        <label>Время выхода, Цюрих<input type="datetime-local" name="closed"></label>
+        <div class="grid wide">
+          <label>Чистый P&L, USD<input name="usd" inputmode="decimal" placeholder="-25 или 50"></label>
+          <label>Чистый результат, R<input name="r" inputmode="decimal" placeholder="-1 или 2"></label>
+        </div>
+        <p class="help">Вводи фактический результат после комиссии и прочих расходов. Если суммы нет, достаточно выбрать исход.</p>
+      </details>
+    </section>
+    <div class="danger-zone" id="delete-zone" hidden>
+      <button id="delete-ask" type="button">Удалить</button>
+      <div class="confirm-bar" id="delete-confirm" hidden>
+        <p>Удалить сделку? Это нельзя отменить.</p>
+        <div class="editor-actions">
+          <button id="delete-yes" type="button">Удалить</button>
+          <button id="delete-no" type="button">Оставить</button>
+        </div>
+      </div>
+    </div>
+    <p id="edit-error" class="help error" role="status"></p>
+    <div class="save-bar"><button class="primary" id="save" type="submit">Сохранить</button></div>
+  </form>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const editor = byId('editor');
+  const field = name => editor.elements.namedItem(name);
+  const textFields = ['pair','mode','frame','opened','entry','stop','take','reason','exit','outcome','closed','usd','r','review'];
+  const modes = {paper:'Наблюдение',demo:'Демо',live:'Реальный счёт',replay:'Реплей'};
+  const outcomes = {profit:'Плюс',loss:'Минус',flat:'В ноль'};
+  const exits = {tp:'Тейк',sl:'Стоп',manual:'Вручную'};
+  const numbers = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+  const minutes = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich',dateStyle:'short',timeStyle:'short'});
+  const now = () => minutes.format(new Date()).replace(' ','T');
+  let records = [];
+  let tradeFilter = 'all';
+  let current = null;
+  let saving = false;
+  const previewUrls = {};
+  const listUrls = [];
+  const db = new Promise((resolve,reject) => {
+    const request = indexedDB.open('amd-trade-journal',1);
+    request.onupgradeneeded = () => request.result.createObjectStore('trades',{keyPath:'id'});
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+
+  async function read() {
+    const database = await db;
+    return new Promise((resolve,reject) => {
+      const request = database.transaction('trades').objectStore('trades').getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function write(items) {
+    const database = await db;
+    return new Promise((resolve,reject) => {
+      const transaction = database.transaction('trades','readwrite');
+      const store = transaction.objectStore('trades');
+      items.forEach(item => store.put(item));
+      transaction.oncomplete = resolve;
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
+
+  async function remove(id) {
+    const database = await db;
+    return new Promise((resolve,reject) => {
+      const transaction = database.transaction('trades','readwrite');
+      transaction.objectStore('trades').delete(id);
+      transaction.oncomplete = resolve;
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
+
+  function decimal(value) {
+    if (typeof value !== 'string') return null;
+    const clean = value.trim().replace('−','-').replace(',','.');
+    return clean && /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(clean) && Number.isFinite(Number(clean)) ? Number(clean) : null;
+  }
+
+  function tradeR(trade) {
+    return decimal(trade.r);
+  }
+
+  function formatR(value) {
+    if (value === null || !Number.isFinite(value)) return '—';
+    const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+    return `${sign}${numbers.format(Math.abs(value))}R`;
+  }
+
+  function signKey(value) {
+    return value > 0 ? 'pos' : value < 0 ? 'neg' : 'zero';
+  }
+
+  function statline(closed, name, unit) {
+    const values = closed.map(trade => decimal(trade[name])).filter(value => value !== null);
+    if (!values.length) return '';
+    const sum = values.reduce((acc,value) => acc + value, 0);
+    const sign = sum > 0 ? '+' : sum < 0 ? '−' : '';
+    const total = `${sign}${numbers.format(Math.abs(sum))} ${unit}`;
+    return values.length === closed.length ? total : `${total} (${values.length}/${closed.length})`;
+  }
+
+  function releaseListUrls() {
+    for (const url of listUrls.splice(0)) URL.revokeObjectURL(url);
+  }
+
+  function chronologicalR(list) {
+    const ordered = [...list]
+      .filter(trade => trade.exit && tradeR(trade) !== null)
+      .sort((a,b) => (a.closed || a.opened).localeCompare(b.closed || b.opened));
+    let cumulative = 0;
+    return ordered.map(trade => {
+      const r = tradeR(trade);
+      cumulative += r;
+      return { trade, r, cumulative };
+    });
+  }
+
+  function renderSparkline(series) {
+    const path = byId('sparkline-path');
+    if (!series.length) {
+      path.setAttribute('d', 'M 0 18 L 240 18');
+      return;
+    }
+    const points = [0, ...series.map(item => item.cumulative)];
+    const min = Math.min(...points);
+    const max = Math.max(...points);
+    const span = max - min || 1;
+    const coords = points.map((v, index) => {
+      const x = (index / (points.length - 1)) * 240;
+      const y = 32 - ((v - min) / span) * 28;
+      return `${index === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    });
+    path.setAttribute('d', coords.join(' '));
+  }
+
+  function renderEquity(series) {
+    const svg = byId('equity-svg');
+    const ns = 'http://www.w3.org/2000/svg';
+    svg.replaceChildren();
+    const width = 320;
+    const height = 112;
+    const padX = 6;
+    const padY = 10;
+    const points = [{ cumulative: 0, r: 0 }, ...series];
+    const values = points.map(p => p.cumulative);
+    const min = Math.min(0, ...values);
+    const max = Math.max(0, ...values);
+    const span = max - min || 1;
+    const yOf = val => height - padY - ((val - min) / span) * (height - padY * 2);
+    const xOf = index => points.length === 1
+      ? width / 2
+      : padX + (index / (points.length - 1)) * (width - padX * 2);
+
+    const zeroLine = document.createElementNS(ns, 'line');
+    const zeroY = yOf(0).toFixed(1);
+    zeroLine.setAttribute('class', 'equity-zero');
+    zeroLine.setAttribute('x1', '0');
+    zeroLine.setAttribute('x2', String(width));
+    zeroLine.setAttribute('y1', zeroY);
+    zeroLine.setAttribute('y2', zeroY);
+    svg.append(zeroLine);
+
+    if (series.length) {
+      for (let i = 1; i < points.length; i++) {
+        const prev = points[i - 1];
+        const curr = points[i];
+        const seg = document.createElementNS(ns, 'line');
+        seg.setAttribute('class', 'equity-seg');
+        seg.dataset.sign = signKey(curr.r);
+        seg.setAttribute('x1', xOf(i - 1).toFixed(1));
+        seg.setAttribute('y1', yOf(prev.cumulative).toFixed(1));
+        seg.setAttribute('x2', xOf(i).toFixed(1));
+        seg.setAttribute('y2', yOf(curr.cumulative).toFixed(1));
+        svg.append(seg);
+      }
+      const lastIndex = points.length - 1;
+      const last = points[lastIndex];
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('class', 'equity-dot');
+      dot.dataset.sign = signKey(last.r || last.cumulative);
+      dot.setAttribute('cx', xOf(lastIndex).toFixed(1));
+      dot.setAttribute('cy', yOf(last.cumulative).toFixed(1));
+      dot.setAttribute('r', '3.2');
+      svg.append(dot);
+    }
+
+    const lastVal = series.length ? series[series.length - 1].cumulative : 0;
+    byId('equity-range').textContent = series.length
+      ? `Мин ${formatR(min)}   Макс ${formatR(max)}`
+      : '0R';
+    byId('equity-start').textContent = series.length
+      ? (series[0].trade.closed || series[0].trade.opened).slice(5,10).replace(/^(\d{2})-(\d{2})$/, '$2.$1')
+      : 'Нет записей с результатом в R';
+    byId('equity-end').textContent = series.length ? `Итог ${formatR(lastVal)}` : '';
+  }
+
+  function renderBreakdownGroup(containerId, items, allClosed) {
+    const root = byId(containerId);
+    root.replaceChildren();
+    for (const { key, label } of items) {
+      const subset = allClosed.filter(trade => key(trade));
+      const row = document.createElement('div');
+      row.className = 'breakdown-row';
+
+      const name = document.createElement('span');
+      name.className = 'breakdown-name';
+      name.textContent = label;
+
+      const count = document.createElement('span');
+      count.className = 'breakdown-num';
+      count.textContent = String(subset.length);
+
+      const winrate = document.createElement('span');
+      winrate.className = 'breakdown-num';
+      const wins = subset.filter(t => t.outcome === 'profit').length;
+      winrate.textContent = subset.length ? `${numbers.format(wins / subset.length * 100)}%` : '0%';
+
+      const avg = document.createElement('span');
+      avg.className = 'breakdown-num r-val';
+      const rVals = subset.map(tradeR).filter(v => v !== null);
+      const avgVal = rVals.length ? rVals.reduce((s,v) => s + v, 0) / rVals.length : null;
+      avg.textContent = formatR(avgVal);
+      avg.dataset.sign = signKey(avgVal);
+
+      row.append(name, count, winrate, avg);
+      root.append(row);
+    }
+  }
+
+  function render() {
+    const closed = records.filter(trade => trade.exit && trade.mode === byId('stats-mode').value);
+    const counts = {profit:0,loss:0,flat:0};
+    for (const trade of closed) counts[trade.outcome]++;
+    const series = chronologicalR(closed);
+    const rSum = series.length ? series[series.length - 1].cumulative : null;
+    byId('count').textContent = closed.length;
+    byId('winrate').textContent = closed.length ? `${numbers.format(counts.profit / closed.length * 100)}%` : '0%';
+    const netEl = byId('net');
+    netEl.textContent = formatR(rSum);
+    netEl.dataset.sign = closed.length ? signKey(rSum) : 'zero';
+    renderSparkline(series);
+    renderEquity(series);
+    const frameKeys = ['M5','M15','M1','H1','Другой'];
+    renderBreakdownGroup(
+      'breakdown-frames',
+      frameKeys.map(frame => ({ key: t => (t.frame || 'M5') === frame, label: frame })),
+      closed
+    );
+    renderBreakdownGroup(
+      'breakdown-modes',
+      Object.entries(modes).map(([modeKey, label]) => ({ key: t => t.mode === modeKey, label })),
+      records.filter(trade => trade.exit)
+    );
+    const usd = statline(closed,'usd','$');
+    const coverage = closed.length && series.length < closed.length ? `R указан: ${series.length}/${closed.length}` : '';
+    byId('stats-help').textContent = [usd,coverage].filter(Boolean).join(' · ');
+    byId('outcome-label').textContent = closed.length ? `Плюс ${counts.profit}  Минус ${counts.loss}  Ноль ${counts.flat}` : '';
+    byId('trades-count').textContent = records.length ? String(records.length) : '';
+    const list = byId('trades');
+    releaseListUrls();
+    const visible = records.filter(trade => tradeFilter === 'all' || Boolean(trade.exit) === (tradeFilter === 'closed'));
+    list.replaceChildren();
+    if (!visible.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = tradeFilter === 'open' ? 'Открытых сделок сейчас нет.' : tradeFilter === 'closed' ? 'Закрытых сделок пока нет.' : 'Пока нет ни одной сделки. Добавь первую.';
+      list.append(empty);
+      return;
+    }
+    const sorted = [...visible].sort((a,b) => Number(Boolean(a.exit)) - Number(Boolean(b.exit)) || b.opened.localeCompare(a.opened));
+    for (const trade of sorted) {
+      const button = document.createElement('button');
+      button.className = 'trade';
+      button.type = 'button';
+
+      const shot = document.createElement('span');
+      shot.className = 'trade-shot';
+      const image = trade.after || trade.before;
+      if (image) {
+        const url = URL.createObjectURL(image);
+        listUrls.push(url);
+        const picture = document.createElement('img');
+        picture.alt = '';
+        picture.loading = 'lazy';
+        picture.src = url;
+        shot.append(picture);
+      } else {
+        shot.textContent = trade.frame || 'M5';
+      }
+
+      const main = document.createElement('span');
+      main.className = 'trade-main';
+      const pair = document.createElement('strong');
+      pair.textContent = `${trade.pair} ${trade.frame || ''}`.trim();
+      const mode = document.createElement('span');
+      mode.className = 'trade-mode';
+      mode.textContent = modes[trade.mode] || '';
+      main.append(pair, mode);
+
+      const state = document.createElement('span');
+      state.className = 'trade-state r-val';
+      if (trade.exit) {
+        const r = tradeR(trade);
+        state.textContent = r === null ? outcomes[trade.outcome] : formatR(r);
+        state.dataset.sign = signKey(r);
+      } else {
+        state.textContent = 'Открыта';
+        state.dataset.sign = 'zero';
+      }
+
+      const sub = document.createElement('span');
+      sub.className = 'trade-sub';
+      const time = document.createElement('span');
+      time.className = 'trade-time';
+      time.textContent = trade.opened.replace(/^(\d{4})-(\d{2})-(\d{2})T/, '$3.$2 ');
+      const reason = document.createElement('span');
+      reason.className = 'trade-reason';
+      reason.textContent = trade.reason || (trade.exit ? exits[trade.exit] : 'Без заметки');
+      sub.append(time, reason);
+
+      button.append(shot, main, state, sub);
+      button.addEventListener('click', () => openEditor(trade));
+      list.append(button);
+    }
+  }
+
+  function filterTrades(filter) {
+    tradeFilter = filter;
+    for (const button of byId('trade-filters').querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+    }
+  }
+
+  function preview(name, image) {
+    if (previewUrls[name]) URL.revokeObjectURL(previewUrls[name]);
+    const node = byId(`${name}-preview`);
+    const action = byId(`${name}-action`);
+    action.textContent = image ? 'Заменить снимок' : 'Выбрать снимок';
+    action.classList.toggle('is-set', Boolean(image));
+    previewUrls[name] = image ? URL.createObjectURL(image) : '';
+    node.hidden = !image;
+    node.replaceChildren();
+    if (image) {
+      const picture = document.createElement('img');
+      picture.className = 'preview';
+      picture.alt = name === 'before' ? 'Снимок графика на входе' : 'Снимок графика на выходе';
+      picture.src = previewUrls[name];
+      node.append(picture);
+    }
+  }
+
+  function openEditor(trade) {
+    editor.reset();
+    current = trade;
+    for (const name of textFields) if (trade) field(name).value = trade[name];
+    field('reason').readOnly = Boolean(trade);
+    if (!trade) field('opened').value = now();
+    preview('before',trade?.before);
+    preview('after',trade?.after);
+    byId('close-block').hidden = !trade;
+    byId('delete-zone').hidden = !trade;
+    byId('delete-confirm').hidden = true;
+    byId('delete-ask').hidden = false;
+    byId('entry-details').open = false;
+    byId('exit-details').open = Boolean(trade?.usd || trade?.r);
+    byId('editor-title').textContent = trade ? trade.pair : 'Новая сделка';
+    byId('save').textContent = 'Сохранить';
+    byId('edit-error').textContent = '';
+    byId('feedback').textContent = '';
+    byId('home').hidden = true;
+    byId('new').hidden = true;
+    editor.hidden = false;
+    window.scrollTo(0,0);
+  }
+
+  function showHome(message = '') {
+    editor.hidden = true;
+    byId('home').hidden = false;
+    byId('new').hidden = false;
+    byId('feedback').textContent = message;
+    preview('before',null);
+    preview('after',null);
+    render();
+    window.scrollTo(0,0);
+  }
+
+  function validate(trade) {
+    if (!trade.opened) return 'Укажи время входа';
+    if (['entry','stop','take'].some(name => trade[name] && !(decimal(trade[name]) > 0))) return 'Проверь цены в разделе «Время и цены»';
+    if (['usd','r'].some(name => trade[name] && decimal(trade[name]) === null)) return 'Проверь P&L и результат в R';
+    if (!trade.exit && [trade.outcome,trade.usd,trade.r,trade.closed].some(Boolean)) return 'Укажи, как закрылась сделка';
+    if (trade.exit && !trade.outcome) return 'Выбери плюс, минус или в ноль';
+    if (trade.exit && trade.closed < trade.opened) return 'Время выхода раньше времени входа';
+    const expected = {profit:1,loss:-1,flat:0}[trade.outcome];
+    if (['usd','r'].some(name => trade[name] && Math.sign(decimal(trade[name])) !== expected)) return 'Знак суммы должен совпадать с выбранным исходом';
+    return '';
+  }
+
+  editor.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (saving) return;
+    const trade = Object.fromEntries(textFields.map(name => [name,field(name).value.trim()]));
+    if (trade.exit && !trade.closed) trade.closed = now();
+    const error = validate(trade);
+    byId('edit-error').textContent = error;
+    if (error) return;
+    saving = true;
+    byId('save').disabled = true;
+    byId('back').disabled = true;
+    try {
+      trade.id = current?.id || (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint32Array(4)),n => n.toString(16).padStart(8,'0')).join(''));
+      trade.updatedAt = Date.now();
+      trade.before = field('before').files[0] || current?.before || null;
+      trade.after = field('after').files[0] || current?.after || null;
+      await write([trade]);
+      records = await read();
+      byId('stats-mode').value = trade.mode;
+      if (tradeFilter !== 'all') filterTrades(trade.exit ? 'closed' : 'open');
+      showHome(trade.exit ? 'Выход сохранён' : 'Вход сохранён');
+    } catch {
+      byId('edit-error').textContent = 'Сохранение недоступно. Проверь свободное место и попробуй ещё раз.';
+    } finally {
+      saving = false;
+      byId('save').disabled = false;
+      byId('back').disabled = false;
+    }
+  });
+
+  byId('delete-ask').addEventListener('click', () => {
+    byId('delete-ask').hidden = true;
+    byId('delete-confirm').hidden = false;
+  });
+  byId('delete-no').addEventListener('click', () => {
+    byId('delete-confirm').hidden = true;
+    byId('delete-ask').hidden = false;
+  });
+  byId('delete-yes').addEventListener('click', async () => {
+    if (!current || saving) return;
+    saving = true;
+    try {
+      await remove(current.id);
+      records = await read();
+      showHome('Сделка удалена');
+    } catch {
+      byId('edit-error').textContent = 'Не удалось удалить запись.';
+    } finally {
+      saving = false;
+    }
+  });
+
+  function encodeImage(blob) {
+    if (!blob) return null;
+    return new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function decodeImage(url) {
+    if (url === null) return null;
+    if (typeof url !== 'string' || !/^data:image\/[\w.+-]+;base64,/i.test(url)) throw new Error('Invalid image');
+    return (await fetch(url)).blob();
+  }
+
+  byId('export').addEventListener('click', async () => {
+    try {
+      const backup = [];
+      for (const trade of await read()) backup.push({...trade,before:await encodeImage(trade.before),after:await encodeImage(trade.after)});
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(new Blob([JSON.stringify({version:1,trades:backup})],{type:'application/json'}));
+      link.href = url;
+      link.download = `AMD-Journal-${now().slice(0,10)}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url),30000);
+    } catch { byId('feedback').textContent = 'Не удалось создать копию'; }
+  });
+
+  byId('restore').addEventListener('click', () => byId('backup-file').click());
+  byId('backup-file').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    event.target.value = '';
+    try {
+      const backup = JSON.parse(await file.text());
+      if (backup.version !== 1 || !Array.isArray(backup.trades)) throw new Error('Invalid backup');
+      const known = new Set((await read()).map(trade => trade.id));
+      const additions = [];
+      for (const trade of backup.trades) {
+        if (!trade || typeof trade.id !== 'string' || !trade.id || textFields.some(name => typeof trade[name] !== 'string')
+            || !Object.hasOwn(modes,trade.mode) || !Array.from(field('pair').options).some(option => option.value === trade.pair)
+            || (trade.exit && (!Object.hasOwn(exits,trade.exit) || !Object.hasOwn(outcomes,trade.outcome)))
+            || validate(trade)) throw new Error('Invalid trade');
+        if (known.has(trade.id)) continue;
+        additions.push({...trade,before:await decodeImage(trade.before),after:await decodeImage(trade.after)});
+        known.add(trade.id);
+      }
+      await write(additions);
+      records = await read();
+      showHome(`Восстановлено записей: ${additions.length}`);
+    } catch { byId('feedback').textContent = 'Не удалось восстановить копию. Проверь файл и свободное место.'; }
+  });
+
+  byId('new').addEventListener('click',() => openEditor(null));
+  byId('back').addEventListener('click',() => showHome());
+  byId('stats-mode').addEventListener('change',render);
+  byId('trade-filters').addEventListener('click', event => {
+    const button = event.target.closest('button[data-filter]');
+    if (!button) return;
+    filterTrades(button.dataset.filter);
+    render();
+  });
+  for (const name of ['before','after']) field(name).addEventListener('change',() => preview(name,field(name).files[0] || current?.[name]));
+  byId('new').disabled = true;
+  read().then(items => {
+    records = items;
+    byId('new').disabled = false;
+    render();
+  }).catch(() => { byId('feedback').textContent = 'Хранилище недоступно. Открой дневник в обычной вкладке Safari или Chrome.'; });
+</script>
+</body>
+</html>
