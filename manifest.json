@@ -1,0 +1,21 @@
+{
+  "name": "AMD Дневник",
+  "short_name": "AMD Дневник",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#0B1210",
+  "background_color": "#0B1210",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "scope": "./"
+}
