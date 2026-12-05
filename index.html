@@ -74,6 +74,10 @@
     color: var(--bg);
     font-weight: 650;
   }
+  #new { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-inline: clamp(10px, 5vw, 25px); }
+  #new span { font: 700 clamp(13px, 4vw, 20px)/1 var(--mono); white-space: nowrap; }
+  #new span:nth-child(odd) { transform: translateY(-3px); }
+  #new span:nth-child(even) { transform: translateY(3px); }
   button:active:not(:disabled) { opacity: .82; }
   button:disabled { opacity: .5; cursor: wait; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -497,8 +501,10 @@
 <body>
 <main>
   <header class="app-bar">
-    <div class="app-bar-top"><h1>AMD Дневник</h1><span class="app-sub">Время Цюриха</span></div>
-    <button class="primary" id="new" type="button">Добавить сделку</button>
+    <div class="app-bar-top"><span class="app-sub">Время Цюриха</span><h1>AMD Дневник</h1></div>
+    <button class="primary" id="new" type="button" aria-label="Добавить сделку">
+      <span aria-hidden="true">€</span><span aria-hidden="true">$</span><span aria-hidden="true">CHF</span><span aria-hidden="true">¥</span><span aria-hidden="true">₴</span><span aria-hidden="true">A$</span><span aria-hidden="true">C$</span>
+    </button>
   </header>
   <p id="feedback" role="status"></p>
   <div id="home">
